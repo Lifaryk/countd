@@ -1,5 +1,4 @@
-### Countd
-**Countdown to certain dates or times.**
+![](banner.png)
 
 **Commands:**
 - `countd --date DATE` - Countdown to a specific date (e. g. "2027-01-01")
