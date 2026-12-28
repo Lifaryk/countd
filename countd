@@ -27,13 +27,13 @@ while [[ $# -gt 0 ]]; do
             exit 0
             ;;
         --date|--time)
-            [[ -z "${2:-}" ]] && { echo "Error: $1 requires a value"; exit 1; }
+            [[ -z "${2:-}" ]] && { echo "Error: $1 requires a value -_-"; exit 1; }
             mode="${1#--}"
             target="$2"
             shift 2
             ;;
         --ascii)
-            [[ -z "${2:-}" ]] && { echo "Error: --ascii requires a style"; exit 1; }
+            [[ -z "${2:-}" ]] && { echo "Error: --ascii requires a style -_-"; exit 1; }
             style="$2"
             shift 2
             ;;
@@ -42,7 +42,7 @@ while [[ $# -gt 0 ]]; do
             shift
             ;;
         -*)
-            echo "Unknown option: $1"
+            echo "Unknown option: $1 -_-"
             exit 1
             ;;
         *)
@@ -222,7 +222,6 @@ while true; do
     fi
     clear
     echo "$event in"
-    echo
     asciiprint "$text"
     sleep 1
 done
