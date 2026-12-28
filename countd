@@ -11,7 +11,7 @@ Options:
 --date DATE - Countdown to a specific date (e. g. "2027-01-01")
 --time TIME - Countdown to a time today (e. g. "19:00")
 --ny - Countdown to New Year
---ascii - Change style: standard, minimal, matrix, modern
+--ascii - Change style: standard, minimal, matrix, modern, retro
 --help - Show this help message
 
 Examples:
@@ -82,7 +82,7 @@ style="${style:-standard}"
 [[ "$style" == "standard" ]] && style="standard"
 
 case "$style" in
-    standard|minimal|matrix|modern) ;;
+    standard|minimal|matrix|modern|retro) ;;
     *)
         echo "Error: unknown style '$style' -_-"
         exit 1
@@ -160,6 +160,23 @@ glyph() {
                 *) G=('   ' '   ' '   ' '   ' '   ' '   ') ;;
             esac
             ;;
+        retro)
+            case "$ch" in
+                0) G=('▄█▀▀█▄' '██  ██' '▀█▄▄█▀') ;;
+                1) G=('▄██' ' ██' ' ██') ;;
+                2) G=('████▄' ' ▄██▀' '███▄▄') ;;
+                3) G=('████▄' ' ▄▄██' '▄▄▄█▀') ;;
+                4) G=('██  ██' '▀█████' '    ██') ;;
+                5) G=('███▀▀▀' '▀▀███▄' '▄▄▄██▀') ;;
+                6) G=('▄██▀▀▀' '██▄▄▄ ' '▀█▄▄█▀') ;;
+                7) G=('██████' '  ▄██▀' ' ██▀  ') ;;
+                8) G=('▄████▄' '██▄▄██' '▀█▄▄█▀') ;;
+                9) G=('▄█▀▀█▄' ' ▀▀▀██' ' ▄▄██▀') ;;
+                :) G=(' ' '▀' '▄') ;;
+                d) G=('▄▄▄▄ ' '██▀██' '████▀') ;;
+                *) G=('   ' '   ' '   ') ;;
+            esac
+            ;;
     esac
 }
 
@@ -170,6 +187,7 @@ asciiprint() {
     local i r height
 
     case "$style" in
+        retro) height=3 ;;
         minimal) height=4 ;;
         standard) height=5 ;;
         modern) height=6 ;;
@@ -183,7 +201,7 @@ asciiprint() {
     for(( i = 0; i < ${#text}; i++ )); do
         glyph "${text:i:1}"
         for (( r = 0; r < height; r++ )); do
-            rows[r]+="${G[r]}"
+            rows[r]+="${G[r]} "
         done
     done
 
