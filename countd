@@ -63,14 +63,14 @@ case "$mode" in
     ny)
         y=$(( $(date +%Y) + 1 ))
         end=$(date -d "${y}-01-01 00:00:00" +%s)
-        event="${event:-New Year $y}"
+        event="${event:-New Year $y} :D"
         ;;
     date)
-        end=$(date -d "$target" +%s) || { echo "Error: invalid date"; exit 1; }
+        end=$(date -d "$target" +%s) || { echo "Error: invalid date -_-"; exit 1; }
         event="${event:-Timer}"
         ;;
     time)
-        end=$(date -d "today $target" +%s) || { echo "Error: invalid time"; exit 1; }
+        end=$(date -d "today $target" +%s) || { echo "Error: invalid time -_-"; exit 1; }
         if (( end <= now)); then
             end=$(date -d "tomorrow $target" +%s)
         fi
@@ -192,6 +192,9 @@ asciiprint() {
     done
 
 }
+
+trap 'printf "\033[?25h"; exit' INT TERM EXIT
+printf '\033[?25l'
 
 while true; do
     now=$(date +%s)
