@@ -1,0 +1,225 @@
+#!/usr/bin/env bash
+mode=""
+target=""
+event=""
+
+help() {
+    cat <<'EOF'
+Usage: countd --option event
+
+Options:
+--date DATE - Countdown to a specific date (e. g. "2027-01-01")
+--time TIME - Countdown to a time today (e. g. "19:00")
+--ny - Countdown to New Year
+--ascii - Change style: standard, minimal, matrix, modern
+--help - Show this help message
+
+Examples:
+countd --ny
+countd --time 18:30 Take a rest --ascii modern
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --help)
+            help
+            exit 0
+            ;;
+        --date|--time)
+            [[ -z "${2:-}" ]] && { echo "Error: $1 requires a value"; exit 1; }
+            mode="${1#--}"
+            target="$2"
+            shift 2
+            ;;
+        --ascii)
+            [[ -z "${2:-}" ]] && { echo "Error: --ascii requires a style"; exit 1; }
+            style="$2"
+            shift 2
+            ;;
+        --ny)
+            mode="ny"
+            shift
+            ;;
+        -*)
+            echo "Unknown option: $1"
+            exit 1
+            ;;
+        *)
+            event="${event:+$event }$1"
+            shift
+            ;;
+    esac
+done
+
+if [[ -z "$mode" ]]; then
+    help
+    exit 0
+fi
+
+now=$(date +%s)
+
+case "$mode" in
+    ny)
+        y=$(( $(date +%Y) + 1 ))
+        end=$(date -d "${y}-01-01 00:00:00" +%s)
+        event="${event:-New Year $y}"
+        ;;
+    date)
+        end=$(date -d "$target" +%s) || { echo "Error: invalid date"; exit 1; }
+        event="${event:-Timer}"
+        ;;
+    time)
+        end=$(date -d "today $target" +%s) || { echo "Error: invalid time"; exit 1; }
+        if (( end <= now)); then
+            end=$(date -d "tomorrow $target" +%s)
+        fi
+        event="${event:-Timer}"
+        ;;
+esac
+
+style="${style:-standard}"
+[[ "$style" == "standard" ]] && style="standard"
+
+case "$style" in
+    standard|minimal|matrix|modern) ;;
+    *)
+        echo "Error: unknown style '$style' -_-"
+        exit 1
+    ;;
+esac
+
+glyph() {
+    local ch="$1"
+    case "$style" in
+        standard)
+            case "$ch" in
+                0) G=('  ___  ' ' / _ \ ' '| | | |' '| |_| |' ' \___/ ') ;;
+                1) G=(' _ ' '/ |' '| |' '| |' '|_|') ;;
+                2) G=(' ____  ' '|___ \ ' '  __) |' ' / __/ ' '|_____|') ;;
+                3) G=(' _____ ' '|___ / ' '  |_ \ ' ' ___) |' '|____/ ') ;;
+                4) G=(' _  _   ' '| || |  ' '| || |_ ' '|__   _|' '   |_|  ') ;;
+                5) G=(' ____  ' '| ___| ' '|___ \ ' ' ___) |' '|____/ ') ;;
+                6) G=('  __   ' ' / /   ' '| '\''_ \ ' '| (_) |' ' \___/ ') ;;
+                7) G=(' _____ ' '|___  |' '   / / ' '  / /  ' ' /_/   ') ;;
+                8) G=('  ___  ' ' ( _ ) ' ' / _ \ ' '| (_) |' ' \___/ ') ;;
+                9) G=('  ___  ' ' / _ \ ' '| (_) |' ' \__, |' '   /_/ ') ;;
+                :) G=('   ' ' _ ' '(_)' ' _ ' '(_)') ;;
+                d) G=('     _ ' '  __| |' ' / _` |' '| (_| |' ' \__,_|') ;;
+                *) G=('   ' '   ' '   ' '   ' '   ') ;;
+            esac
+            ;;
+        minimal)
+            case "$ch" in
+                0) G=('  __  ' ' /  \ ' '| () |' ' \__/ ') ;;
+                1) G=(' _ ' '/ |' '| |' '|_|') ;;
+                2) G=(' ___ ' '|_  )' ' / / ' '/___|') ;;
+                3) G=(' ____ ' '|__ / ' ' |_ \ ' '|___/ ') ;;
+                4) G=(' _ _  ' '| | | ' '|_  _|' '  |_| ') ;;
+                5) G=(' ___ ' '| __|' '|__ \' '|___/') ;;
+                6) G=('  __ ' ' / / ' '/ _ \' '\___/') ;;
+                7) G=(' ____ ' '|__  |' '  / / ' ' /_/  ') ;;
+                8) G=(' ___ ' '( _ )' '/ _ \' '\___/') ;;
+                9) G=(' ___ ' '/ _ \' '\_, /' ' /_/ ') ;;
+                :) G=(' _ ' '(_)' ' _ ' '(_)') ;;
+                d) G=('    _ ' ' __| |' '/ _` |' '\__,_|') ;;
+                *) G=('   ' '   ' '   ' '   ') ;;
+            esac
+            ;;
+        matrix)
+            case "$ch" in
+                0) G=(' .+MMMW: ' '8@@W&@@X ' '*#@+.@@& ' '*0@: X@# ' ':@@&.+@@ ' ' W0@@@#& ' '   ..    ') ;;
+                1) G=('  .+WW:' '-M#@@@+' '+0MX@@+' '   M@@+' '   M@@+' '   M@@+' '       ') ;;
+                2) G=(' .+WMM*- ' '.8@0&0@@+' '  -  X@@+' '   +0@0= ' ' +0@@M==:' ':@@@@@@@8' '         ') ;;
+                3) G=(':*MMMW: ' '*0XX#@@=' ' -*W0#X.' ' =&&#0&:' '+:--&@@X' '0@@@@0M.' '  ..    ') ;;
+                4) G=('    -WW* ' '   =#@@0 ' '  M@8@@0 ' '-8@&=@@#:' '+####@@@#' '    .@@0 ' '         ') ;;
+                5) G=(':WWWWWW ' 'W@@&&&X ' 'X@@XXW: ' '=MWW0@@*' '+:--X@@M' '8@@@@0M.' '  ..    ') ;;
+                6) G=('  =WMXM.' ':#@0XMM-' '0@8WXX*.' '@@#WM@@&' '0@#:=@@8' '-&#@@#X-' '   ..   ') ;;
+                7) G=('WWWWWWW*' '&&&&0@@X' '   -#@0.' '  .0@#- ' ' .8@@:  ' ' &@@+   ' '        ') ;;
+                8) G=(' .+MMMW: ' '8@@W&@@+ ' '*#@&0@&- ' '*0@8#@X- ' ':@@&.-@@&' ' W0@@@#&-' '   .     ') ;;
+                9) G=('  +MMM+. ' '.0@#X8@#:' ':@@8.+@@X' ' M#@@8@@X' ' .-:=M@#:' ' W@@@0M- ' '   ..    ') ;;
+                :) G=('   ' '-=-' '#@#' ' . ' ':+:' '#@#' ' . ') ;;
+                d) G=('     #@@' '     0@@' ' :+M#@@@' '8@@&.+@@' '*#@#-+@@' ' W0@@@#&' '   ..   ') ;;
+                *) G=('   ' '   ' '   ' '   ' '   ' '   ' '   ') ;;
+            esac
+            ;;
+        modern)
+            case "$ch" in
+                0) G=(' ██████╗ ' '██╔═══██╗' '██║   ██║' '██║   ██║' '╚██████╔╝' ' ╚═════╝ ') ;;
+                1) G=(' ██╗' '███║' '╚██║' ' ██║' ' ██║' ' ╚═╝') ;;
+                2) G=('██████╗ ' '╚════██╗' ' █████╔╝' '██╔═══╝ ' '███████╗' '╚══════╝') ;;
+                3) G=('██████╗ ' '╚════██╗' ' █████╔╝' ' ╚═══██╗' '██████╔╝' '╚═════╝ ') ;;
+                4) G=('██╗  ██╗' '██║  ██║' '███████║' '╚════██║' '     ██║' '     ╚═╝') ;;
+                5) G=('███████╗' '██╔════╝' '███████╗' '╚════██║' '███████║' '╚══════╝') ;;
+                6) G=(' ██████╗ ' '██╔════╝ ' '███████╗ ' '██╔═══██╗' '╚██████╔╝' ' ╚═════╝ ') ;;
+                7) G=('███████╗' '╚════██║' '    ██╔╝' '   ██╔╝ ' '   ██║  ' '   ╚═╝  ') ;;
+                8) G=(' █████╗ ' '██╔══██╗' '╚█████╔╝' '██╔══██╗' '╚█████╔╝' ' ╚════╝ ') ;;
+                9) G=(' █████╗ ' '██╔══██╗' '╚██████║' ' ╚═══██║' ' █████╔╝' ' ╚════╝ ') ;;
+                :) G=('   ' '██╗' '╚═╝' '██╗' '╚═╝' '   ') ;;
+                d) G=('     ██╗' '     ██║' ' ██████║' '██╔══██║' '╚██████║' ' ╚═════╝') ;;
+                *) G=('   ' '   ' '   ' '   ' '   ' '   ') ;;
+            esac
+            ;;
+    esac
+}
+
+asciiprint() {
+
+    local text="$1"
+    local rows=()
+    local i r height
+
+    case "$style" in
+        minimal) height=4 ;;
+        standard) height=5 ;;
+        modern) height=6 ;;
+        matrix) height=7 ;;
+    esac
+
+    for (( r = 0; r < height; r++ )); do
+        rows[r]+=""
+    done
+
+    for(( i = 0; i < ${#text}; i++ )); do
+        glyph "${text:i:1}"
+        for (( r = 0; r < height; r++ )); do
+            rows[r]+="${G[r]}"
+        done
+    done
+
+    for (( r = 0; r < height; r++ )); do
+        echo "${rows[r]}"
+    done
+
+}
+
+while true; do
+    now=$(date +%s)
+    rem=$(( end - now ))
+
+    if (( rem <= 0 )); then
+        clear
+        echo "$event"
+        echo
+        asciiprint "00:00:00"
+        echo
+        echo "Time is up!!! -v-"
+        break
+    fi
+
+    days=$(( rem / 86400 ))
+    hours=$(( (rem % 86400) / 3600 ))
+    mins=$(( (rem % 3600) / 60 ))
+    seconds=$(( rem % 60 ))
+
+    if (( days > 0 )); then
+        text=$(printf '%dd %02d:%02d:%02d' "$days" "$hours" "$mins" "$seconds")
+    else
+        text=$(printf '%02d:%02d:%02d' "$hours" "$mins" "$seconds")
+    fi
+    clear
+    echo "$event in"
+    echo
+    asciiprint "$text"
+    sleep 1
+done
